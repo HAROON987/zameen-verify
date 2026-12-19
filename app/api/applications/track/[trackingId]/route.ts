@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { hydrateApplications, type ApplicationRow } from "@/lib/application-records";
+import { getCitizenSession } from "@/lib/citizen-auth";
+import { cnicDigits } from "@/lib/format";
 import { apiError } from "@/lib/http";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
@@ -8,6 +11,11 @@ export async function GET(
   _request: Request,
   context: { params: Promise<{ trackingId: string }> },
 ) {
+  const session = await getCitizenSession();
+  if (!session) {
+    return apiError("Sign in to the Citizen Portal to track your applications.", 401);
+  }
+
   const { trackingId } = await context.params;
   const normalizedId = trackingId.trim().toUpperCase();
   if (!/^TRK-[A-F0-9]{8,16}$/.test(normalizedId)) {
@@ -18,31 +26,21 @@ export async function GET(
     const supabase = getSupabaseAdmin();
     const { data: application, error } = await supabase
       .from("fard_applications")
-      .select("id, tracking_id, status, objection_remarks, created_at, updated_at")
+      .select(
+        "id, tracking_id, applicant_name, cnic, tehsil, mouza, khewat_no, khasra_no, area_kanal, area_marla, purpose, status, objection_remarks, created_at, updated_at",
+      )
       .eq("tracking_id", normalizedId)
       .maybeSingle();
     if (error) throw error;
     if (!application) return apiError("No application was found for this tracking ID.", 404);
 
-    let fardId: string | null = null;
-    if (application.status === "approved") {
-      const { data: fard, error: fardError } = await supabase
-        .from("issued_fards")
-        .select("fard_id")
-        .eq("application_id", application.id)
-        .maybeSingle();
-      if (fardError) throw fardError;
-      fardId = fard?.fard_id ?? null;
+    const row = application as ApplicationRow;
+    if (cnicDigits(row.cnic) !== cnicDigits(session.cnic)) {
+      return apiError("No application was found for this tracking ID.", 404);
     }
 
-    return NextResponse.json({
-      trackingId: application.tracking_id,
-      status: application.status,
-      remarks: application.objection_remarks,
-      submittedAt: application.created_at,
-      updatedAt: application.updated_at,
-      fardId,
-    });
+    const [tracked] = await hydrateApplications(supabase, [row], { unmaskCnic: true });
+    return NextResponse.json(tracked);
   } catch (error) {
     console.error("Application tracking lookup failed:", error);
     return apiError("The tracking service is temporarily unavailable.", 500);

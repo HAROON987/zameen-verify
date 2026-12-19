@@ -1,13 +1,22 @@
 import { NextResponse } from "next/server";
+import { normalizeKey } from "@/lib/format";
 import { apiError, isRecord, readJson } from "@/lib/http";
-import { isOfficerAuthenticated } from "@/lib/officer-auth";
+import { getOfficerSession } from "@/lib/officer-auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
+
+type ApplicationRow = {
+  id: string;
+  status: string;
+  tehsil: string;
+};
 
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isOfficerAuthenticated())) return apiError("Officer sign-in required.", 401);
+  const officer = await getOfficerSession();
+  if (!officer) return apiError("Officer sign-in required.", 401);
+
   const { id } = await context.params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
     return apiError("Invalid application ID.", 400);
@@ -21,7 +30,27 @@ export async function POST(
   }
 
   try {
-    const { error } = await getSupabaseAdmin().rpc("raise_fard_objection", {
+    const supabase = getSupabaseAdmin();
+    const { data: existing, error: findError } = await supabase
+      .from("fard_applications")
+      .select("id, status, tehsil")
+      .eq("id", id)
+      .maybeSingle();
+    if (findError) throw findError;
+    if (!existing) return apiError("Application not found.", 404);
+
+    const application = existing as ApplicationRow;
+    if (normalizeKey(application.tehsil) !== normalizeKey(officer.tehsilAssigned)) {
+      return apiError(
+        `This application belongs to Tehsil ${application.tehsil}. Only the assigned Tehsil Patwari can take action.`,
+        403,
+      );
+    }
+    if (application.status !== "pending") {
+      return apiError("Only pending applications can receive an objection.", 409);
+    }
+
+    const { error } = await supabase.rpc("raise_fard_objection", {
       p_application_id: id,
       p_remarks: remarks,
     });

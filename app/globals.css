@@ -1,15 +1,63 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
+  --background: #f6f8f5;
+  --surface: #ffffff;
+  --surface-muted: #f0f4f0;
+  --surface-raised: #ffffff;
+  --line: #dbe4dc;
+  --line-strong: #c3d0c6;
+  --text: #142019;
+  --text-soft: #33463a;
+  --muted: #5f7266;
+  --muted-soft: #7d8e83;
+  --green: #168a55;
+  --green-hover: #127347;
+  --green-soft: #e8f5ee;
+  --green-line: #b9dfcc;
+  --green-text: #0f6b42;
+  --on-green: #ffffff;
+  --shadow: 0 10px 30px rgba(16, 42, 26, 0.07);
+  --amber-line: #efd9a7;
+  --amber-bg: #fdf6e7;
+  --amber-text: #8a5a0a;
+  --rose-line: #f3c7cf;
+  --rose-bg: #fdf0f2;
+  --rose-text: #a02c42;
+  --grid-line: rgba(20, 60, 36, 0.055);
+  --header-bg: rgba(255, 255, 255, 0.88);
+  --glow: rgba(22, 138, 85, 0.09);
+}
+
+[data-theme="dark"] {
   color-scheme: dark;
   --background: #090c0b;
   --surface: #101513;
+  --surface-muted: #0b100d;
   --surface-raised: #151c18;
   --line: #222c26;
-  --muted: #8d9991;
+  --line-strong: #2e3b33;
   --text: #f0f3ef;
+  --text-soft: #d5ded8;
+  --muted: #8d9991;
+  --muted-soft: #6f7c73;
   --green: #63d69b;
-  --green-dark: #143426;
+  --green-hover: #7ce4ad;
+  --green-soft: rgba(99, 214, 155, 0.07);
+  --green-line: rgba(99, 214, 155, 0.17);
+  --green-text: #8ee3b6;
+  --on-green: #07120b;
+  --shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  --amber-line: rgba(252, 211, 77, 0.2);
+  --amber-bg: rgba(252, 211, 77, 0.08);
+  --amber-text: #fde68a;
+  --rose-line: rgba(251, 113, 133, 0.2);
+  --rose-bg: rgba(251, 113, 133, 0.07);
+  --rose-text: #fecdd3;
+  --grid-line: rgba(255, 255, 255, 0.025);
+  --header-bg: rgba(9, 12, 11, 0.85);
+  --glow: rgba(52, 118, 79, 0.13);
 }
 
 * {
@@ -22,13 +70,19 @@ html {
 }
 
 body {
+  display: flex;
   min-height: 100vh;
+  flex-direction: column;
   margin: 0;
   background:
-    radial-gradient(ellipse at 50% -20%, rgba(52, 118, 79, 0.13), transparent 46%),
+    radial-gradient(ellipse at 50% -20%, var(--glow), transparent 46%),
     var(--background);
   color: var(--text);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+main {
+  flex: 1 1 auto;
 }
 
 button,
@@ -49,8 +103,112 @@ a {
 
 .grid-pattern {
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 44px 44px;
   mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+
+.theme-icon-dark {
+  display: none;
+}
+
+[data-theme="dark"] .theme-icon-light {
+  display: none;
+}
+
+[data-theme="dark"] .theme-icon-dark {
+  display: block;
+}
+
+/* Official Fard sheet: shared by screen preview and print (single element, no clone). */
+.fard-sheet {
+  width: 189mm;
+  height: 273mm;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: #ffffff;
+  color: #142019;
+  border: 1px solid #1f3a2b;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
+  break-inside: avoid;
+  page-break-inside: avoid;
+  break-after: avoid;
+  page-break-after: avoid;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    display: block !important;
+  }
+
+  body > header,
+  body > main,
+  body > footer,
+  .no-print {
+    display: none !important;
+  }
+
+  .fard-print-root {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+  }
+
+  .fard-print-backdrop {
+    display: none !important;
+  }
+
+  .fard-modal-panel {
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  .fard-modal-scroll {
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  .fard-sheet {
+    width: 189mm !important;
+    height: 273mm !important;
+    max-height: 273mm !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
 }
